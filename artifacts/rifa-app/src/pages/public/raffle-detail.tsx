@@ -194,7 +194,7 @@ export default function RaffleDetail() {
               {/* ── RIGHT / mobile-top: Number selection grid ──────────────── */}
               <div className="order-1 lg:order-2">
                 <div className="lg:sticky lg:top-20">
-                  <div className="bg-card border border-border rounded-2xl shadow-md overflow-hidden flex flex-col lg:max-h-[calc(100vh-120px)]">
+                  <div className="bg-card border border-border rounded-2xl shadow-md overflow-hidden flex flex-col lg:max-h-[calc(100vh-120px)] lg:overflow-hidden">
 
                     {/* Grid header */}
                     <div className="p-4 border-b border-border bg-muted/30">
@@ -243,7 +243,7 @@ export default function RaffleDetail() {
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
                       </div>
                     ) : (
-                      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
+                      <Tabs value={activeTab} onValueChange={setActiveTab} className="lg:flex-1 flex flex-col lg:min-h-0">
                         {tabRanges.length > 1 && (
                           <div className="px-3 pt-2 pb-1 border-b border-border overflow-x-auto">
                             <TabsList className="w-max inline-flex h-auto p-1 bg-muted/50 gap-0.5">
@@ -260,7 +260,7 @@ export default function RaffleDetail() {
                           </div>
                         )}
 
-                        <div className="flex-1 overflow-y-auto p-3 lg:p-4 overscroll-contain">
+                        <div className="lg:flex-1 lg:overflow-y-auto p-3 lg:p-4">
                           {tabRanges.map((range) => (
                             <TabsContent key={range.id} value={range.id} className="mt-0">
                               <div className="grid grid-cols-5 xs:grid-cols-5 sm:grid-cols-6 md:grid-cols-7 lg:grid-cols-5 xl:grid-cols-6 gap-1.5">
