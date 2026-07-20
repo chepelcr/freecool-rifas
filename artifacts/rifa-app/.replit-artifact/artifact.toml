@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Rifa App"
+version = "1.0.0"
+id = "artifacts/rifa-app"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23770
+
+[services.development]
+run = "pnpm --filter @workspace/rifa-app run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/rifa-app", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/rifa-app/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23770"
+BASE_PATH = "/"

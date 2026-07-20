@@ -3,20 +3,31 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Rifa (Raffle) Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: settings
+    description: Global site settings
+  - name: raffles
+    description: Raffle management
+  - name: tickets
+    description: Ticket operations
+  - name: orders
+    description: Order management
+  - name: admin
+    description: Admin operations
+  - name: upload
+    description: File upload
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +35,723 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── Site Settings ────────────────────────────────────────────────────────
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get global site settings
+      responses:
+        "200":
+          description: Site settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteSettings"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update global site settings (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SiteSettingsInput"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteSettings"
+
+  # ─── Raffles ──────────────────────────────────────────────────────────────
+  /raffles:
+    get:
+      operationId: listRaffles
+      tags: [raffles]
+      summary: List raffles
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, active, paused, completed]
+      responses:
+        "200":
+          description: List of raffles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Raffle"
+    post:
+      operationId: createRaffle
+      tags: [raffles]
+      summary: Create a new raffle (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RaffleInput"
+      responses:
+        "201":
+          description: Created raffle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Raffle"
+
+  /raffles/{id}:
+    get:
+      operationId: getRaffle
+      tags: [raffles]
+      summary: Get raffle by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Raffle detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Raffle"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateRaffle
+      tags: [raffles]
+      summary: Update raffle (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RaffleUpdate"
+      responses:
+        "200":
+          description: Updated raffle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Raffle"
+    delete:
+      operationId: deleteRaffle
+      tags: [raffles]
+      summary: Delete raffle (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /raffles/{id}/draw:
+    post:
+      operationId: runDraw
+      tags: [raffles]
+      summary: Run the draw for a raffle (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Draw result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DrawResult"
+
+  # ─── Tickets ──────────────────────────────────────────────────────────────
+  /raffles/{raffleId}/tickets:
+    get:
+      operationId: getRaffleTickets
+      tags: [tickets]
+      summary: Get all ticket statuses for a raffle
+      parameters:
+        - name: raffleId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Ticket statuses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketPage"
+
+  /raffles/{raffleId}/lock:
+    post:
+      operationId: lockTickets
+      tags: [tickets]
+      summary: Temporarily lock tickets for checkout (10 minutes)
+      parameters:
+        - name: raffleId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LockTicketsInput"
+      responses:
+        "200":
+          description: Locked tickets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LockResult"
+        "409":
+          description: Some tickets already taken
+
+  # ─── Orders ───────────────────────────────────────────────────────────────
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: List orders (admin)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+        - name: raffleId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Submit a ticket purchase order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderInput"
+      responses:
+        "201":
+          description: Created order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /orders/lookup:
+    get:
+      operationId: lookupOrders
+      tags: [orders]
+      summary: Look up orders by cedula or phone (Mis Números)
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Orders matching the lookup
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [orders]
+      summary: Get order by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Order detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: Not found
+
+  /orders/{id}/approve:
+    patch:
+      operationId: approveOrder
+      tags: [orders]
+      summary: Approve an order (admin) — marks tickets as sold
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /orders/{id}/reject:
+    patch:
+      operationId: rejectOrder
+      tags: [orders]
+      summary: Reject an order (admin) — frees up tickets
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectOrderInput"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  # ─── Admin Dashboard ──────────────────────────────────────────────────────
+  /admin/dashboard:
+    get:
+      operationId: getAdminDashboard
+      tags: [admin]
+      summary: Admin dashboard summary metrics
+      responses:
+        "200":
+          description: Dashboard metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardMetrics"
+
+  # ─── File Upload ──────────────────────────────────────────────────────────
+  /upload:
+    post:
+      operationId: uploadFile
+      tags: [upload]
+      summary: Upload a file (payment screenshot, raffle image, logo) as base64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FileUploadInput"
+      responses:
+        "200":
+          description: Upload result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadResult"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    # ─── Site Settings ────────────────────────────────────────────────────
+    SiteSettings:
+      type: object
+      required: [id, siteName, updatedAt]
+      properties:
+        id:
+          type: string
+        siteName:
+          type: string
+        logoUrl:
+          type: ["string", "null"]
+        primaryColor:
+          type: string
+        secondaryColor:
+          type: string
+        contactWhatsapp:
+          type: ["string", "null"]
+        contactInstagram:
+          type: ["string", "null"]
+        contactFacebook:
+          type: ["string", "null"]
+        heroBannerText:
+          type: ["string", "null"]
+        sinpeNumber:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+          format: date-time
+
+    SiteSettingsInput:
+      type: object
+      properties:
+        siteName:
+          type: string
+        logoUrl:
+          type: ["string", "null"]
+        primaryColor:
+          type: string
+        secondaryColor:
+          type: string
+        contactWhatsapp:
+          type: ["string", "null"]
+        contactInstagram:
+          type: ["string", "null"]
+        contactFacebook:
+          type: ["string", "null"]
+        heroBannerText:
+          type: ["string", "null"]
+        sinpeNumber:
+          type: ["string", "null"]
+
+    # ─── Prize ────────────────────────────────────────────────────────────
+    Prize:
+      type: object
+      required: [place, name]
+      properties:
+        place:
+          type: integer
+        name:
+          type: string
+        details:
+          type: array
+          items:
+            type: string
+
+    # ─── Raffle ───────────────────────────────────────────────────────────
+    Raffle:
+      type: object
+      required: [id, title, ticketPrice, totalTickets, ticketsSold, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        prizes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Prize"
+        ticketPrice:
+          type: number
+        totalTickets:
+          type: integer
+        ticketsSold:
+          type: integer
+        drawDate:
+          type: ["string", "null"]
+          format: date-time
+        minimumSoldPercentage:
+          type: integer
+        images:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [draft, active, paused, completed]
+        winnerTicketNumber:
+          type: ["string", "null"]
+        winnerName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    RaffleInput:
+      type: object
+      required: [title, ticketPrice, totalTickets]
+      properties:
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        prizes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Prize"
+        ticketPrice:
+          type: number
+        totalTickets:
+          type: integer
+        drawDate:
+          type: ["string", "null"]
+          format: date-time
+        minimumSoldPercentage:
+          type: integer
+          default: 85
+        images:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [draft, active, paused, completed]
+          default: draft
+
+    RaffleUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        prizes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Prize"
+        ticketPrice:
+          type: number
+        totalTickets:
+          type: integer
+        drawDate:
+          type: ["string", "null"]
+          format: date-time
+        minimumSoldPercentage:
+          type: integer
+        images:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [draft, active, paused, completed]
+
+    DrawResult:
+      type: object
+      required: [winnerTicketNumber, winnerName]
+      properties:
+        winnerTicketNumber:
+          type: string
+        winnerName:
+          type: string
+        raffle:
+          $ref: "#/components/schemas/Raffle"
+
+    # ─── Tickets ──────────────────────────────────────────────────────────
+    Ticket:
+      type: object
+      required: [ticketNumber, status]
+      properties:
+        ticketNumber:
+          type: string
+        status:
+          type: string
+          enum: [available, pending, sold, locked]
+
+    TicketPage:
+      type: object
+      required: [tickets, total, page, pageSize]
+      properties:
+        tickets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ticket"
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+
+    LockTicketsInput:
+      type: object
+      required: [ticketNumbers]
+      properties:
+        ticketNumbers:
+          type: array
+          items:
+            type: string
+
+    LockResult:
+      type: object
+      required: [lockToken, expiresAt, ticketNumbers]
+      properties:
+        lockToken:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        ticketNumbers:
+          type: array
+          items:
+            type: string
+
+    # ─── Orders ───────────────────────────────────────────────────────────
+    UserInfo:
+      type: object
+      required: [name, phone, cedula]
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        cedula:
+          type: string
+
+    Order:
+      type: object
+      required: [id, raffleId, userInfo, ticketNumbers, totalAmount, status, createdAt]
+      properties:
+        id:
+          type: string
+        raffleId:
+          type: string
+        raffleTitle:
+          type: ["string", "null"]
+        userInfo:
+          $ref: "#/components/schemas/UserInfo"
+        ticketNumbers:
+          type: array
+          items:
+            type: string
+        totalAmount:
+          type: number
+        paymentScreenshotUrl:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        rejectionReason:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    OrderInput:
+      type: object
+      required: [raffleId, userInfo, ticketNumbers, lockToken, paymentScreenshotUrl]
+      properties:
+        raffleId:
+          type: string
+        userInfo:
+          $ref: "#/components/schemas/UserInfo"
+        ticketNumbers:
+          type: array
+          items:
+            type: string
+        lockToken:
+          type: string
+        paymentScreenshotUrl:
+          type: string
+
+    RejectOrderInput:
+      type: object
+      properties:
+        reason:
+          type: ["string", "null"]
+
+    # ─── Dashboard ────────────────────────────────────────────────────────
+    RaffleMetrics:
+      type: object
+      required: [raffleId, title, totalRevenue, ticketsSold, totalTickets, pendingOrders]
+      properties:
+        raffleId:
+          type: string
+        title:
+          type: string
+        totalRevenue:
+          type: number
+        ticketsSold:
+          type: integer
+        totalTickets:
+          type: integer
+        pendingOrders:
+          type: integer
+
+    DashboardMetrics:
+      type: object
+      required: [totalRevenue, totalTicketsSold, totalTicketsAvailable, pendingVerifications, totalRaffles, activeRaffles, recentOrders, raffleMetrics]
+      properties:
+        totalRevenue:
+          type: number
+        totalTicketsSold:
+          type: integer
+        totalTicketsAvailable:
+          type: integer
+        pendingVerifications:
+          type: integer
+        totalRaffles:
+          type: integer
+        activeRaffles:
+          type: integer
+        recentOrders:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
+        raffleMetrics:
+          type: array
+          items:
+            $ref: "#/components/schemas/RaffleMetrics"
+
+    # ─── Upload ───────────────────────────────────────────────────────────
+    FileUploadInput:
+      type: object
+      required: [filename, contentBase64]
+      properties:
+        filename:
+          type: string
+        contentBase64:
+          type: string
+        purpose:
+          type: string
+          enum: [payment_screenshot, raffle_image, logo]
+
+    UploadResult:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string

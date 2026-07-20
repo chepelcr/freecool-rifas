@@ -1,36 +1,47 @@
-# [Project name]
+# Rifa.cr
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A full-stack raffle ("Rifa") platform for Costa Rican lottery-style giveaways — mobile-first customer experience plus an admin dashboard.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/rifa-app run dev` — run the frontend (PORT auto-assigned)
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 8080)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
+- Required env: `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `VITE_CLERK_PUBLISHABLE_KEY` — Clerk auth (auto-provisioned)
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
+- Frontend: React + Vite, TailwindCSS v4, Wouter, Clerk (@clerk/react), shadcn/ui
+- API: Express 5 + Clerk (@clerk/express)
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Auth: Replit-managed Clerk (dev keys auto-injected; production keys on publish)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — API contract (source of truth)
+- `lib/db/src/schema/` — DB tables: settings, raffles, tickets, orders, uploads
+- `artifacts/api-server/src/routes/` — Route handlers by domain
+- `artifacts/rifa-app/src/` — React frontend
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- **Lock-then-order**: Ticket numbers are locked for 10 min (with a token) before an order is created, preventing double-booking during checkout.
+- **Admin auth via Clerk**: Admin routes check `email === "admin@rifa.cr"` on the session claim. Change this in `artifacts/api-server/src/routes/middleware.ts`.
+- **File uploads as base64**: Upload endpoint accepts `{ filename, contentBase64, purpose }` and stores files under `artifacts/api-server/uploads/`. Switch to S3/Cloudinary for production.
+- **Ticket generation**: When a raffle is created, all ticket rows are bulk-inserted automatically in 500-row batches.
+- **SINPE payment**: No automated payment verification — admin manually reviews screenshots and approves/rejects orders.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Public pages**: Landing (raffle list), Raffle detail (number grid, countdown, prizes), Checkout (SINPE upload), Mis Números (lookup by cedula/phone)
+- **Admin pages**: Dashboard metrics, Raffle CRUD, Order inbox & review (with WhatsApp deep links), Draw runner, Site settings
 
 ## User preferences
 
@@ -38,7 +49,10 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- After changing `lib/api-spec/openapi.yaml`, always run codegen before changing backend routes.
+- After changing any `lib/*` schema, run `pnpm run typecheck:libs` before typechecking artifacts.
+- The admin email check is hardcoded to `admin@rifa.cr` — update `requireAdmin` in middleware.ts if needed.
+- Ticket locks expire in 10 minutes; an expired lock returns 409 and user must restart checkout.
 
 ## Pointers
 
