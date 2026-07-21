@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Search, SearchX, Ticket } from "lucide-react";
-import { useLookupOrders } from "@workspace/api-client-react";
+import { useLookupOrders, getLookupOrdersQueryKey } from "@workspace/api-client-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 
@@ -15,7 +15,7 @@ export default function MisNumeros() {
   
   const { data: orders, isLoading } = useLookupOrders(
     { query: submittedQuery },
-    { query: { enabled: submittedQuery.length >= 8 } }
+    { query: { enabled: submittedQuery.length >= 8, queryKey: getLookupOrdersQueryKey({ query: submittedQuery }) } }
   );
 
   const handleSearch = (e: React.FormEvent) => {

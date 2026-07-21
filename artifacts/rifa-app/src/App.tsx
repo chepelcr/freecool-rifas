@@ -30,6 +30,7 @@ const queryClient = new QueryClient({
   },
 });
 
+const isMockApi = import.meta.env.VITE_USE_MOCK_API === "true";
 const clerkPubKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -79,6 +80,8 @@ const clerkAppearance = {
 };
 
 function SignInPage() {
+  if (isMockApi && !clerkPubKey) return <Redirect to="/admin" />;
+
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-muted/20 px-4 py-12">
       <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} fallbackRedirectUrl={`${basePath}/admin`} />
@@ -87,6 +90,8 @@ function SignInPage() {
 }
 
 function SignUpPage() {
+  if (isMockApi && !clerkPubKey) return <Redirect to="/admin" />;
+
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-muted/20 px-4 py-12">
       <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} fallbackRedirectUrl={`${basePath}/admin`} />
@@ -95,6 +100,8 @@ function SignUpPage() {
 }
 
 function AdminGuard({ children }: { children: React.ReactNode }) {
+  if (isMockApi && !clerkPubKey) return <>{children}</>;
+
   const { user, isLoaded, isSignedIn } = useUser();
   
   if (!isLoaded) return <div className="min-h-screen flex items-center justify-center">Cargando...</div>;
@@ -168,24 +175,34 @@ function Router() {
   );
 }
 
+function AppContent() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      {clerkPubKey ? <ClerkQueryClientCacheInvalidator /> : null}
+      <TooltipProvider>
+        <Router />
+      </TooltipProvider>
+      <Toaster />
+    </QueryClientProvider>
+  );
+}
+
 function App() {
   return (
     <WouterRouter base={basePath}>
-      <ClerkProvider
-        publishableKey={clerkPubKey!}
-        proxyUrl={clerkProxyUrl}
-        appearance={clerkAppearance}
-        signInUrl={`${basePath}/sign-in`}
-        signUpUrl={`${basePath}/sign-up`}
-      >
-        <QueryClientProvider client={queryClient}>
-          <ClerkQueryClientCacheInvalidator />
-          <TooltipProvider>
-            <Router />
-          </TooltipProvider>
-          <Toaster />
-        </QueryClientProvider>
-      </ClerkProvider>
+      {clerkPubKey ? (
+        <ClerkProvider
+          publishableKey={clerkPubKey}
+          proxyUrl={clerkProxyUrl}
+          appearance={clerkAppearance}
+          signInUrl={`${basePath}/sign-in`}
+          signUpUrl={`${basePath}/sign-up`}
+        >
+          <AppContent />
+        </ClerkProvider>
+      ) : (
+        <AppContent />
+      )}
     </WouterRouter>
   );
 }

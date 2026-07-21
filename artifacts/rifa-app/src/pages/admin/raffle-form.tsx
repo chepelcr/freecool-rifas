@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { AdminLayout } from "@/components/layout-admin";
 import { useRoute, useLocation, Link } from "wouter";
-import { useGetRaffle, useCreateRaffle, useUpdateRaffle, useDeleteRaffle, useUploadFile } from "@workspace/api-client-react";
+import { useGetRaffle, useCreateRaffle, useUpdateRaffle, useDeleteRaffle, useUploadFile, getGetRaffleQueryKey } from "@workspace/api-client-react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -40,7 +40,7 @@ export default function AdminRaffleForm() {
   const id = isNew ? "" : params.id;
   const [, setLocation] = useLocation();
 
-  const { data: raffle, isLoading } = useGetRaffle(id, { query: { enabled: !isNew } });
+  const { data: raffle, isLoading } = useGetRaffle(id, { query: { enabled: !isNew, queryKey: getGetRaffleQueryKey(id) } });
   
   const createMutation = useCreateRaffle();
   const updateMutation = useUpdateRaffle();

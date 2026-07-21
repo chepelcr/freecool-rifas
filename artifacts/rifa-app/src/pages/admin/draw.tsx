@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { AdminLayout } from "@/components/layout-admin";
 import { useRoute, Link } from "wouter";
-import { useGetRaffle, useRunDraw } from "@workspace/api-client-react";
+import { useGetRaffle, useRunDraw, getGetRaffleQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Trophy, Sparkles } from "lucide-react";
@@ -12,7 +12,7 @@ export default function AdminDraw() {
   const [, params] = useRoute("/admin/orders/:id/draw");
   const id = params?.id || "";
 
-  const { data: raffle, isLoading } = useGetRaffle(id, { query: { enabled: !!id } });
+  const { data: raffle, isLoading } = useGetRaffle(id, { query: { enabled: !!id, queryKey: getGetRaffleQueryKey(id) } });
   const runDrawMutation = useRunDraw();
 
   const [isDrawing, setIsDrawing] = useState(false);

@@ -11,6 +11,165 @@ export type AuthTokenGetter = () => Promise<string | null> | string | null;
 const NO_BODY_STATUS = new Set([204, 205, 304]);
 const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
+type ViteImportMeta = ImportMeta & { env?: Record<string, string | undefined> };
+
+const viteEnv = (import.meta as ViteImportMeta).env;
+const MOCK_API_ENABLED = viteEnv?.VITE_USE_MOCK_API === "true";
+
+type MockRaffle = {
+  id: string;
+  title: string;
+  ticketPrice: number;
+  totalTickets: number;
+  ticketsSold: number;
+  status: string;
+  winnerTicketNumber?: string | null;
+  winnerName?: string | null;
+  [key: string]: unknown;
+};
+
+type MockOrder = {
+  id: string;
+  raffleId: string;
+  raffleTitle?: string | null;
+  userInfo: { name: string; phone: string; cedula: string };
+  ticketNumbers: string[];
+  totalAmount: number;
+  paymentScreenshotUrl?: string | null;
+  status: string;
+  rejectionReason?: string | null;
+  createdAt: string;
+};
+
+type MockState = {
+  settings: Record<string, unknown> | null;
+  raffles: MockRaffle[] | null;
+  orders: MockOrder[] | null;
+};
+
+const mockState: MockState = { settings: null, raffles: null, orders: null };
+
+async function loadMockJson<T>(file: string): Promise<T> {
+  const response = await fetch(`${viteEnv?.BASE_URL ?? "/"}mock/${file}`);
+  if (!response.ok) {
+    throw new Error(`Unable to load mock data file: ${file}`);
+  }
+  return response.json() as Promise<T>;
+}
+
+async function ensureMockState(): Promise<Required<MockState>> {
+  mockState.settings ??= await loadMockJson<Record<string, unknown>>("settings.json");
+  mockState.raffles ??= await loadMockJson<MockRaffle[]>("raffles.json");
+  mockState.orders ??= await loadMockJson<MockOrder[]>("orders.json");
+  return mockState as Required<MockState>;
+}
+
+function jsonResponse<T>(data: T): T {
+  return structuredClone(data);
+}
+
+function parseRequestBody(options: CustomFetchOptions): Record<string, unknown> {
+  if (typeof options.body !== "string") return {};
+  try {
+    return JSON.parse(options.body) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
+function ticketNumber(index: number): string {
+  return String(index).padStart(3, "0");
+}
+
+async function mockFetch<T>(input: RequestInfo | URL, options: CustomFetchOptions): Promise<T> {
+  await ensureMockState();
+  const settings = mockState.settings!;
+  let raffles = mockState.raffles!;
+  const orders = mockState.orders!;
+  const requestUrl = resolveUrl(input);
+  const url = new URL(requestUrl, window.location.origin);
+  const path = url.pathname.replace(/^\/api/, "");
+  const method = resolveMethod(input, options.method);
+  const body = parseRequestBody(options);
+
+  if (path === "/health") return jsonResponse({ status: "ok" }) as T;
+  if (path === "/settings") {
+    if (method === "PUT" || method === "PATCH") mockState.settings = { ...settings, ...body, updatedAt: new Date().toISOString() };
+    return jsonResponse(mockState.settings) as T;
+  }
+
+  if (path === "/raffles" && method === "GET") {
+    const status = url.searchParams.get("status");
+    const filteredRaffles = status ? raffles.filter((raffle) => raffle.status === status) : raffles;
+    return jsonResponse(filteredRaffles) as T;
+  }
+
+  if (path === "/raffles" && method === "POST") {
+    const now = new Date().toISOString();
+    const raffle = { id: `demo-${Date.now()}`, title: String(body.title ?? "Rifa demo"), ticketPrice: Number(body.ticketPrice ?? 1000), totalTickets: Number(body.totalTickets ?? 100), status: String(body.status ?? "draft"), ticketsSold: 0, winnerTicketNumber: null, winnerName: null, createdAt: now, updatedAt: now, ...body } as unknown as MockRaffle;
+    raffles.unshift(raffle);
+    return jsonResponse(raffle) as T;
+  }
+
+  const raffleMatch = path.match(/^\/raffles\/([^/]+)(?:\/(tickets|lock|draw))?$/);
+  if (raffleMatch) {
+    const raffle = raffles.find((item) => item.id === raffleMatch[1]);
+    if (!raffle) throw new Error("Mock raffle not found");
+    if (raffleMatch[2] === "tickets") {
+      const sold = new Set(Array.from({ length: raffle.ticketsSold }, (_, index) => ticketNumber(index + 1)));
+      return jsonResponse({ tickets: Array.from({ length: raffle.totalTickets }, (_, index) => { const number = ticketNumber(index + 1); return { ticketNumber: number, status: sold.has(number) ? "sold" : "available" }; }), total: raffle.totalTickets, page: 1, pageSize: raffle.totalTickets }) as T;
+    }
+    if (raffleMatch[2] === "lock") return jsonResponse({ lockToken: `mock-lock-${Date.now()}`, expiresAt: new Date(Date.now() + 900000).toISOString(), ticketNumbers: body.ticketNumbers ?? [] }) as T;
+    if (raffleMatch[2] === "draw") {
+      raffle.winnerTicketNumber = ticketNumber(7);
+      raffle.winnerName = "Ganador Demo";
+      raffle.status = "completed";
+      return jsonResponse({ winnerTicketNumber: raffle.winnerTicketNumber, winnerName: raffle.winnerName, raffle }) as T;
+    }
+    if (method === "PATCH" || method === "PUT") Object.assign(raffle, body, { updatedAt: new Date().toISOString() });
+    if (method === "DELETE") { mockState.raffles = raffles.filter((item) => item.id !== raffle.id); }
+    return jsonResponse(method === "DELETE" ? null : raffle) as T;
+  }
+
+  if (path === "/orders" && method === "GET") return jsonResponse(orders) as T;
+  if (path === "/orders" && method === "POST") {
+    const raffle = raffles.find((item) => item.id === body.raffleId);
+    const ticketNumbers = Array.isArray(body.ticketNumbers) ? body.ticketNumbers as string[] : [];
+    const order = { id: `ORD-${Date.now()}`, raffleId: String(body.raffleId), raffleTitle: raffle?.title, userInfo: body.userInfo as MockOrder["userInfo"], ticketNumbers, totalAmount: ticketNumbers.length * (raffle?.ticketPrice ?? 0), paymentScreenshotUrl: String(body.paymentScreenshotUrl ?? ""), status: "pending", rejectionReason: null, createdAt: new Date().toISOString() };
+    orders.unshift(order);
+    if (raffle) raffle.ticketsSold += ticketNumbers.length;
+    return jsonResponse(order) as T;
+  }
+  if (path === "/orders/lookup") return jsonResponse(orders) as T;
+
+  const orderActionMatch = path.match(/^\/orders\/([^/]+)(?:\/(approve|reject))?$/);
+  if (orderActionMatch) {
+    const order = orders.find((item) => item.id === orderActionMatch[1]);
+    if (!order) throw new Error("Mock order not found");
+    if (orderActionMatch[2] === "approve") order.status = "approved";
+    if (orderActionMatch[2] === "reject") { order.status = "rejected"; order.rejectionReason = String(body.reason ?? "Rechazado en demo"); }
+    return jsonResponse(order) as T;
+  }
+
+  if (path === "/admin/dashboard") {
+    const approved = orders.filter((order) => order.status === "approved");
+    return jsonResponse({
+      totalRevenue: approved.reduce((sum, order) => sum + order.totalAmount, 0),
+      totalTicketsSold: raffles.reduce((sum, raffle) => sum + raffle.ticketsSold, 0),
+      totalTicketsAvailable: raffles.reduce((sum, raffle) => sum + raffle.totalTickets - raffle.ticketsSold, 0),
+      pendingVerifications: orders.filter((order) => order.status === "pending").length,
+      totalRaffles: raffles.length,
+      activeRaffles: raffles.filter((raffle) => raffle.status === "active").length,
+      recentOrders: orders.slice(0, 5),
+      raffleMetrics: raffles.map((raffle) => ({ raffleId: raffle.id, title: raffle.title, totalRevenue: raffle.ticketsSold * raffle.ticketPrice, ticketsSold: raffle.ticketsSold, totalTickets: raffle.totalTickets, pendingOrders: orders.filter((order) => order.raffleId === raffle.id && order.status === "pending").length })),
+    }) as T;
+  }
+
+  if (path === "/upload") return jsonResponse({ url: "https://placehold.co/900x1200/png?text=Archivo+Demo" }) as T;
+
+  throw new Error(`Unhandled mock API route: ${method} ${path}`);
+}
+
 // ---------------------------------------------------------------------------
 // Module-level configuration
 // ---------------------------------------------------------------------------
@@ -326,6 +485,10 @@ export async function customFetch<T = unknown>(
   input: RequestInfo | URL,
   options: CustomFetchOptions = {},
 ): Promise<T> {
+  if (MOCK_API_ENABLED) {
+    return mockFetch<T>(input, options);
+  }
+
   input = applyBaseUrl(input);
   const { responseType = "auto", headers: headersInit, ...init } = options;
 
