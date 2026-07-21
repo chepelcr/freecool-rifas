@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useRoute, useLocation, Link } from "wouter";
-import { useGetRaffle, useLockTickets, useCreateOrder, useUploadFile, useGetSettings } from "@workspace/api-client-react";
+import { useGetRaffle, useLockTickets, useCreateOrder, useUploadFile, useGetSettings, getGetRaffleQueryKey } from "@workspace/api-client-react";
 import { PublicHeader, PublicFooter } from "@/components/layout-public";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +27,7 @@ export default function Checkout() {
   const [, setLocation] = useLocation();
   const id = params?.id || "";
 
-  const { data: raffle, isLoading: isRaffleLoading } = useGetRaffle(id, { query: { enabled: !!id } });
+  const { data: raffle, isLoading: isRaffleLoading } = useGetRaffle(id, { query: { enabled: !!id, queryKey: getGetRaffleQueryKey(id) } });
   const { data: settings } = useGetSettings();
   
   const lockMutation = useLockTickets();

@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useRoute, Link, useLocation } from "wouter";
-import { useGetRaffle, useGetRaffleTickets } from "@workspace/api-client-react";
+import { useGetRaffle, useGetRaffleTickets, getGetRaffleQueryKey, getGetRaffleTicketsQueryKey } from "@workspace/api-client-react";
 import { PublicHeader, PublicFooter } from "@/components/layout-public";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,8 +26,8 @@ export default function RaffleDetail() {
   const [, setLocation] = useLocation();
   const id = params?.id || "";
 
-  const { data: raffle, isLoading: isRaffleLoading } = useGetRaffle(id, { query: { enabled: !!id } });
-  const { data: ticketsData, isLoading: isTicketsLoading } = useGetRaffleTickets(id, { query: { enabled: !!id } });
+  const { data: raffle, isLoading: isRaffleLoading } = useGetRaffle(id, { query: { enabled: !!id, queryKey: getGetRaffleQueryKey(id) } });
+  const { data: ticketsData, isLoading: isTicketsLoading } = useGetRaffleTickets(id, { query: { enabled: !!id, queryKey: getGetRaffleTicketsQueryKey(id) } });
 
   const [selectedNumbers, setSelectedNumbers] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState("0");

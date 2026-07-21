@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { AdminLayout } from "@/components/layout-admin";
-import { useGetOrder, useApproveOrder, useRejectOrder, useGetSettings } from "@workspace/api-client-react";
+import { useGetOrder, useApproveOrder, useRejectOrder, useGetSettings, getGetOrderQueryKey } from "@workspace/api-client-react";
 import { useRoute, Link, useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +27,7 @@ export default function AdminOrderDetail() {
   const [, setLocation] = useLocation();
   const id = params?.id || "";
 
-  const { data: order, isLoading } = useGetOrder(id, { query: { enabled: !!id } });
+  const { data: order, isLoading } = useGetOrder(id, { query: { enabled: !!id, queryKey: getGetOrderQueryKey(id) } });
   const { data: settings } = useGetSettings();
   
   const approveMutation = useApproveOrder();

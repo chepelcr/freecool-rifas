@@ -4,14 +4,14 @@ A full-stack raffle ("Rifa") platform for Costa Rican lottery-style giveaways �
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/rifa-app run dev` — run the frontend (PORT auto-assigned)
+- `pnpm --filter @workspace/rifa-app run dev` — run the frontend (defaults to port 5173 unless PORT is set)
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 8080)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
-- Required env: `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `VITE_CLERK_PUBLISHABLE_KEY` — Clerk auth (auto-provisioned)
+- Required env: `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `VITE_CLERK_PUBLISHABLE_KEY` — Clerk auth
 
 ## Stack
 
@@ -21,7 +21,7 @@ A full-stack raffle ("Rifa") platform for Costa Rican lottery-style giveaways �
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
-- Auth: Replit-managed Clerk (dev keys auto-injected; production keys on publish)
+- Auth: Clerk-managed sessions with publishable/secret keys provided by environment variables
 
 ## Where things live
 

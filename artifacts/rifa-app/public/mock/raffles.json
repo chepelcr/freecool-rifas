@@ -1,0 +1,43 @@
+[
+  {
+    "id": "toyota-prado-2026",
+    "title": "Toyota Prado 2026 + ₡2,000,000",
+    "description": "Rifa especial de presentación con vehículo nuevo, traspaso incluido y bono en efectivo para estrenar sin preocupaciones.",
+    "prizes": [
+      { "place": 1, "name": "Toyota Prado 2026", "details": ["0 km", "Traspaso incluido", "Color a elegir según disponibilidad"] },
+      { "place": 2, "name": "₡2,000,000 en efectivo" },
+      { "place": 3, "name": "iPhone 16 Pro" }
+    ],
+    "ticketPrice": 5000,
+    "totalTickets": 1000,
+    "ticketsSold": 638,
+    "drawDate": "2026-09-15T20:00:00.000Z",
+    "minimumSoldPercentage": 70,
+    "images": ["https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1400&q=80"],
+    "status": "active",
+    "winnerTicketNumber": null,
+    "winnerName": null,
+    "createdAt": "2026-07-01T00:00:00.000Z",
+    "updatedAt": "2026-07-21T00:00:00.000Z"
+  },
+  {
+    "id": "viaje-cancun-vip",
+    "title": "Viaje VIP a Cancún para 2",
+    "description": "Paquete todo incluido para dos personas con vuelos, hospedaje frente al mar y tours seleccionados.",
+    "prizes": [
+      { "place": 1, "name": "Viaje VIP a Cancún", "details": ["5 días / 4 noches", "Hotel todo incluido", "Vuelos incluidos"] },
+      { "place": 2, "name": "₡500,000 en efectivo" }
+    ],
+    "ticketPrice": 2500,
+    "totalTickets": 800,
+    "ticketsSold": 214,
+    "drawDate": "2026-08-30T20:00:00.000Z",
+    "minimumSoldPercentage": 60,
+    "images": ["https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=1400&q=80"],
+    "status": "active",
+    "winnerTicketNumber": null,
+    "winnerName": null,
+    "createdAt": "2026-07-10T00:00:00.000Z",
+    "updatedAt": "2026-07-21T00:00:00.000Z"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ORD-1001",
+    "raffleId": "toyota-prado-2026",
+    "raffleTitle": "Toyota Prado 2026 + ₡2,000,000",
+    "userInfo": { "name": "María Fernanda Rojas", "phone": "8888-1234", "cedula": "1-1111-1111" },
+    "ticketNumbers": ["007", "125", "638"],
+    "totalAmount": 15000,
+    "paymentScreenshotUrl": "https://placehold.co/900x1200/png?text=Comprobante+SINPE",
+    "status": "pending",
+    "rejectionReason": null,
+    "createdAt": "2026-07-20T15:35:00.000Z"
+  },
+  {
+    "id": "ORD-1002",
+    "raffleId": "viaje-cancun-vip",
+    "raffleTitle": "Viaje VIP a Cancún para 2",
+    "userInfo": { "name": "Carlos Jiménez", "phone": "8999-4455", "cedula": "2-2222-2222" },
+    "ticketNumbers": ["014", "215"],
+    "totalAmount": 5000,
+    "paymentScreenshotUrl": "https://placehold.co/900x1200/png?text=Comprobante+SINPE",
+    "status": "approved",
+    "rejectionReason": null,
+    "createdAt": "2026-07-19T18:20:00.000Z"
+  }
+]
